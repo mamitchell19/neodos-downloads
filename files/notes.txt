@@ -1,12 +1,19 @@
-NEW IN 3.10: faster, steadier USB Wi-Fi
-  * The MT7601U stick now joins 802.11n networks (one stream, 20 MHz, up to 65 Mbit/s) with QoS, and picks its
-    sending speed by itself: it tries faster rates now and then and stays at the one that gets the most through
-    (WIFI shows the current rate, e.g. "sending at 52 (MCS 5) Mbit/s"). Networks without 802.11n use 6-54 Mbit/s.
-  * It keeps its radio in trim while it runs, as the chip maker intends: receiver gain from the access point's
-    signal, baseband settings and calibration as the stick warms up or cools down, the crystal frequency against the
-    access point's, and - on sticks built for it - closed-loop control of the transmit power. WIFI shows the stick's
-    temperature change.
-  * Packets the access point bundles together (A-MSDU) are taken apart; block-acknowledgement requests are declined
-    politely, so the access point simply sends single frames.
-  * Still tested only against a software model of the stick and of access points, not a real stick.
+NEW IN 3.11: threads, crash handlers, deeper recursion
+  * Programs can run several threads at once. The threads share the program's memory, open files, network
+    connections and screen, and run on all of the PC's processors at the same time: a server can answer clients while
+    it does other work, and a long calculation can use every core. A program ends when exit() is called from any of
+    its threads, when any thread crashes, when it is stopped with Ctrl+C or KILL, or when its last thread has
+    finished. PS shows how many threads a program has; PS /T lists them and what each one is waiting for.
+  * A program can now catch its own crash. It is told what happened (which thread, what kind of crash, where) and can
+    write out anything it was still holding - for instance the last lines of output it had not printed yet - before it
+    ends. NeoDOS still prints its usual crash report unless the program ends on its own. A stack overflow can be caught
+    too, if the program gives a spare stack for it.
+  * Programs may now use up to 16 MB of stack (it was 4 MB), still taken only as it is needed. The JavaScript engine
+    uses the room: a recursive script can now go about 20,000 calls deep (40,000 in the 64-bit JS64), five times
+    as deep as before, before it stops with a RangeError. On a PC with little free memory it allows less.
+  * Fixed: when several programs (or threads) waited for the network at the same time, one processor could keep the
+    others waiting for seconds. Waiting now takes turns properly.
+  * For programmers: thread_create, thread_join, mutex_lock, cond_wait, fault_handler and the other new calls are in
+    user/ulib.h; the system calls (SYS_THREAD, SYS_FAULT) are described in src/abi.h. malloc and free may be used from
+    several threads at once.
 
