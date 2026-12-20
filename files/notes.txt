@@ -1,19 +1,34 @@
-NEW IN 3.11: threads, crash handlers, deeper recursion
-  * Programs can run several threads at once. The threads share the program's memory, open files, network
-    connections and screen, and run on all of the PC's processors at the same time: a server can answer clients while
-    it does other work, and a long calculation can use every core. A program ends when exit() is called from any of
-    its threads, when any thread crashes, when it is stopped with Ctrl+C or KILL, or when its last thread has
-    finished. PS shows how many threads a program has; PS /T lists them and what each one is waiting for.
-  * A program can now catch its own crash. It is told what happened (which thread, what kind of crash, where) and can
-    write out anything it was still holding - for instance the last lines of output it had not printed yet - before it
-    ends. NeoDOS still prints its usual crash report unless the program ends on its own. A stack overflow can be caught
-    too, if the program gives a spare stack for it.
-  * Programs may now use up to 16 MB of stack (it was 4 MB), still taken only as it is needed. The JavaScript engine
-    uses the room: a recursive script can now go about 20,000 calls deep (40,000 in the 64-bit JS64), five times
-    as deep as before, before it stops with a RangeError. On a PC with little free memory it allows less.
-  * Fixed: when several programs (or threads) waited for the network at the same time, one processor could keep the
-    others waiting for seconds. Waiting now takes turns properly.
-  * For programmers: thread_create, thread_join, mutex_lock, cond_wait, fault_handler and the other new calls are in
-    user/ulib.h; the system calls (SYS_THREAD, SYS_FAULT) are described in src/abi.h. malloc and free may be used from
-    several threads at once.
+NEW IN 3.12: NeoFS, NeoDOS's own file system
+  * NeoDOS now has a file system of its own, NeoFS, next to FAT32. It was written for two things:
+      - Big disks. There is no 2 TB limit per drive any more: a disk of any size becomes one drive.
+        (Tested with a 3 TB disk in NeoDOS, and with a simulated 64 TB disk in the file-system test.)
+      - Power cuts. If the power fails, the PC is switched off or it crashes while files are being saved, a
+        NeoFS drive is not damaged. At the next start it simply holds everything up to the last completed save
+        (about a second before the cut); every file is either its old version or its new one, never half of each.
+        No check or repair is needed afterwards.
+  * To make one: type DISKS to see the disk numbers, then FORMAT DISK 1 /N (for a disk that is not in use), or
+    FORMAT E: /N to turn an existing drive into NeoFS. FORMAT E: /F turns a drive back into FAT32. Both erase
+    the drive. Without /N, FORMAT DISK still makes FAT32, and FORMAT E: keeps the kind the drive has.
+  * Everything else is unchanged: DIR, COPY, MOVE, DEL, MD, running programs and so on work the same on both.
+    DISKS shows which kind each drive is. Names on NeoFS keep their upper and lower case and can be 255
+    characters long.
+  * Every block NeoFS writes carries a checksum, so damage from a failing disk is noticed instead of being passed
+    on as good data. CHKDSK E: checks a NeoFS drive and CHKDSK E: /F repairs it.
+  * DIR now shows free space above 4 GB correctly.
+  * Good to know: Windows, macOS and Linux cannot read NeoFS - keep FAT32 for sticks you share with other
+    computers. C: itself is unchanged. NeoDOS programs can use the first 4 GB of a file (the NeoFS format itself
+    allows 16 TB per file). A disk larger than 2 TB is used whole as one drive, without a partition table.
+  * Details for the curious and for programmers: NEOFS.txt (in the zip) and TYPE C:\DOCS\DISKS.TXT.
+  * Laptop touchpads connected over I2C now work. Most laptops made since about 2017 connect their touchpad
+    this way instead of the old PS/2 port, so until now NeoDOS saw no touchpad on them. NeoDOS finds the
+    touchpad in the laptop's firmware tables and gives you pointer movement, two-finger scrolling, tapping to
+    click (two fingers for the right button) and press-to-click. The same driver, written for NeoOS, has worked
+    on a real MSI Modern 15 H; in NeoDOS it is so far tested only with a simulated touchpad, so please report
+    how it behaves on your laptop. The start-up screen says "Touchpad: ..." with what it found, and MOUSE
+    shows it too. MOUSE TOUCHPAD OFF switches the touchpad to its simple mode (pointer and buttons only).
+  * Some firmware leaves devices such as the touchpad's controller without an address. NeoDOS now gives them
+    one itself, so they can be used.
+  * The web browser is faster on large pages: style sheets are worked out again only when a page changes them
+    (YouTube's search page: about 5 seconds less), and pages that look up all their elements often no longer
+    rebuild that list each time.
 
