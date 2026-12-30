@@ -1,34 +1,590 @@
-NEW IN 3.12: NeoFS, NeoDOS's own file system
-  * NeoDOS now has a file system of its own, NeoFS, next to FAT32. It was written for two things:
-      - Big disks. There is no 2 TB limit per drive any more: a disk of any size becomes one drive.
-        (Tested with a 3 TB disk in NeoDOS, and with a simulated 64 TB disk in the file-system test.)
-      - Power cuts. If the power fails, the PC is switched off or it crashes while files are being saved, a
-        NeoFS drive is not damaged. At the next start it simply holds everything up to the last completed save
-        (about a second before the cut); every file is either its old version or its new one, never half of each.
-        No check or repair is needed afterwards.
-  * To make one: type DISKS to see the disk numbers, then FORMAT DISK 1 /N (for a disk that is not in use), or
-    FORMAT E: /N to turn an existing drive into NeoFS. FORMAT E: /F turns a drive back into FAT32. Both erase
-    the drive. Without /N, FORMAT DISK still makes FAT32, and FORMAT E: keeps the kind the drive has.
-  * Everything else is unchanged: DIR, COPY, MOVE, DEL, MD, running programs and so on work the same on both.
-    DISKS shows which kind each drive is. Names on NeoFS keep their upper and lower case and can be 255
-    characters long.
-  * Every block NeoFS writes carries a checksum, so damage from a failing disk is noticed instead of being passed
-    on as good data. CHKDSK E: checks a NeoFS drive and CHKDSK E: /F repairs it.
-  * DIR now shows free space above 4 GB correctly.
-  * Good to know: Windows, macOS and Linux cannot read NeoFS - keep FAT32 for sticks you share with other
-    computers. C: itself is unchanged. NeoDOS programs can use the first 4 GB of a file (the NeoFS format itself
-    allows 16 TB per file). A disk larger than 2 TB is used whole as one drive, without a partition table.
-  * Details for the curious and for programmers: NEOFS.txt (in the zip) and TYPE C:\DOCS\DISKS.TXT.
-  * Laptop touchpads connected over I2C now work. Most laptops made since about 2017 connect their touchpad
-    this way instead of the old PS/2 port, so until now NeoDOS saw no touchpad on them. NeoDOS finds the
-    touchpad in the laptop's firmware tables and gives you pointer movement, two-finger scrolling, tapping to
-    click (two fingers for the right button) and press-to-click. The same driver, written for NeoOS, has worked
-    on a real MSI Modern 15 H; in NeoDOS it is so far tested only with a simulated touchpad, so please report
-    how it behaves on your laptop. The start-up screen says "Touchpad: ..." with what it found, and MOUSE
-    shows it too. MOUSE TOUCHPAD OFF switches the touchpad to its simple mode (pointer and buttons only).
-  * Some firmware leaves devices such as the touchpad's controller without an address. NeoDOS now gives them
-    one itself, so they can be used.
-  * The web browser is faster on large pages: style sheets are worked out again only when a page changes them
-    (YouTube's search page: about 5 seconds less), and pages that look up all their elements often no longer
-    rebuild that list each time.
+NEW IN 3.13: safer drives, printing, a browser for today's websites, support for emulators and games
+  THE MOST IMPORTANT IN SHORT (each point is explained further down)
+  * Please update if you use NeoFS drives: on SATA disks and on the virtio disks of virtual machines, programs could get
+    wrong contents from them. CHKDSK /F could also damage a healthy FAT32 drive with a very full main folder, and disks
+    of some other systems were taken for empty ones. All three are put right.
+  * NeoDOS prints, on network printers and on USB printers.
+  * The web browser shows and runs most of what today's websites use: video calls, films, 3D maps, web applications that
+    work without a network, spelling marks while you type, printing and saving as PDF. It is faster and safer, too.
+  * The screen has the monitor's own size on every PC.
+  * New for programs: every key as it goes down and up, files above 4 GB on NeoFS, an exact clock, and nearly all the
+    memory of the PC for 64-bit programs that ask for it.
+  * Tested in virtual machines only. Printers, game controllers and Wi-Fi sticks were tested with software models, not
+    yet with real ones: if something does not work on your PC, please say so.
+
+  EVERYTHING THAT IS NEW
+  * NeoFS drives are safer when a disk is damaged, dying or full:
+      - CHKDSK /F could make things worse when the disk had a passing read error or memory was short: files could
+        be lost or later be overwritten. Now it repairs only what is proven to be damaged, and changes nothing when
+        a part of the disk cannot be read. CHKDSK E: /R then repairs the rest and gives up what cannot be read.
+      - Files that no folder lists any more are put into a folder FOUND.000 instead of being deleted.
+      - A folder with a damaged part still shows its other files; before, the whole folder was gone.
+      - When something cannot be saved, NeoDOS says so, keeps it in memory and tries again. EJECT does not remove a
+        drive with unsaved changes (EJECT E: /F does). Errors that hard disks and USB sticks report when they save
+        are no longer overlooked.
+      - Saving a file of up to 1 MB replaces it completely or not at all, also in a power cut.
+      - Deleting works on a drive that is completely full, and folders with thousands of files are much faster.
+    What we said about checksums was not exact: they protect the drive's own records (names, sizes, places), not
+    the contents of your files. NEOFS.txt explains what is protected and what is not.
+  * On all drives: a file or folder that cannot be read just now is no longer treated as empty. COPY makes no empty
+    copy of it, TYPE and the editor say what is wrong, and MOVE to another drive deletes the original only after the
+    copy is safely saved. A full disk is reported when you write, not some seconds later.
+  * IMPORTANT for computers with disks of other systems: NeoDOS no longer takes such a disk for an empty one. On its
+    start NeoDOS makes its own drive C: on the first empty disk. It called a disk empty when the first 4 KB were empty,
+    but some systems leave the start of a disk unused: disks of Linux (btrfs, software RAID) and of NeoOS (NeoFS 2)
+    without a partition table, and copies of CDs. NeoDOS overwrote them without asking. Now the first and the last 2 MB
+    have to be completely empty. Disks with a partition table (nearly all disks of Windows and most of Linux) were
+    never affected. Please do not start an older NeoDOS with such a disk attached.
+  * IMPORTANT for NeoFS drives on SATA disks and on the virtio disks of virtual machines: programs got wrong contents when
+    they read a file (the browser, the picture viewer, the editors of documents ...), and other memory could be
+    overwritten while they did. The files on the disk were right, and COPY and TYPE were not affected; but a program that read
+    a file wrongly and then saved it has saved wrong contents: please look at files you changed that way. FAT32 drives,
+    and NeoFS on NVMe, USB and old IDE disks, never had this fault. It was in NeoDOS 3.12, too.
+  * IMPORTANT for FAT32 drives: CHKDSK D: /F no longer damages a healthy drive. When the main folder of a drive held
+    many files, CHKDSK took a part of that folder's list for unused space ("lost clusters"), and /F then erased it:
+    files disappeared. Folders that could not be read, and those after the first 4096, were treated the same way.
+    Please do not use CHKDSK /F of an older NeoDOS on FAT32 drives; CHKDSK without /F never changes anything.
+  * Video calls and cameras: websites can change the picture while it runs (blur or exchange the background, filters)
+    and encrypt a call so that only the people in it can read it. They do it in the background, without holding up the
+    page. Large files and pictures reach such background programs about five times faster than before, and websites
+    read and write long data several times faster.
+  * Websites can cut, convert and record film and sound themselves ("WebCodecs": web video editors, screen recorders,
+    meeting programs, animated picture tools). Films are packed as VP8, sound as Opus; unpacked is everything the
+    browser can play. Making H.264 (the usual MP4) is not possible yet: a website that insists on it says so.
+  * The browser signs in to routers, network cameras, printers and company sites that want a name and a password
+    before they show anything: it asks you in a box of its own, says who is asking, warns when the connection is not
+    encrypted, and offers to keep the password with your other saved ones. It remembers what you typed until you
+    close it. A website cannot use this to get into your router behind your back.
+  * The screen has the monitor's own size on every PC. A NeoDOS that INSTALL put on the disk of a BIOS computer
+    started with the old text screen, without the desktop and the browser: its own start program now asks the monitor
+    for its size and the graphics card for a screen like it, and DISPLAY RES works there too. (An older installation
+    gets this when NeoDOS is installed anew.) If a screen stays dark: press a key while NeoDOS loads and choose
+    6 (text screen), then type DISPLAY RES 1024x768 or DISPLAY RES AUTO. Tried in PC Emulator and QEMU, not yet
+    on a real PC. In virtual machines DISPLAY RES AUTO goes back to the monitor's size at once.
+  * Files are written to the disk while a program is open. Until now what the desktop or another program saved
+    reached the disk only after the program was closed; a power cut before that lost it.
+  * 64-bit programs that ask for it (bigmem in the SDK) can use nearly all the memory of the PC, also what lies above
+    4 GB; before, a program could have less than 1 GB. MEM shows how much there is.
+  * Files on NeoFS drives can be bigger than 4 GB (hard disk images, long films), up to 16 TB. COPY, DIR and the
+    programs that come with NeoDOS handle them. FAT32 itself ends at 4 GB per file.
+  * For programs that are a computer themselves (emulators) and for games: NeoDOS can hand them every key as it goes
+    down and up, also Shift, Ctrl and Alt by themselves, on PS/2 and USB keyboards. Should such a program hang, press
+    Ctrl+Alt+Shift+Esc: that ends it. Programs can wait 1 thousandth of a second (it was 10) and have an exact clock.
+  * NeoDOS prints. PRINT letter.txt prints a text, PRINT photo.jpg a picture (JPEG, PNG, GIF, BMP, WebP), PRINT
+    contract.pdf a PDF document. The first time, it looks for your printer by itself:
+      - printers in the network that take jobs from phones and tablets (AirPrint, IPP Everywhere: nearly every network
+        printer of the last ten years) are found without any driver;
+      - older network printers that understand PCL or PostScript, or plain text only (port 9100);
+      - printers on a USB cable that speak one of these. Very cheap printers that only know a language of their own
+        maker's do not work, and PRINT says so.
+    Nothing found? PRINT /ADD 192.168.1.40 adds a printer by its address (its own menu shows it).
+    You can go on working while it prints. PRINT shows how far each job is and what a printer waits for, for example
+    "The printer is out of paper"; PRINT /CANCEL stops a job, PRINT /AGAIN tries one that failed once more.
+    PRINT /C:2 /P:1-3 file prints two copies of the first three pages; PRINT /? lists the rest (paper, without
+    colours, another printer, saving as a PDF file).
+  * "Printers" on the desktop, or PRINT /SETUP: all printers and jobs on one screen - find or add a printer, choose the
+    usual one, print a test page, ask how a printer is, choose A4 or Letter.
+  * In the browser Ctrl+P opens a window to choose printer, copies, pages and paper, or to save the page as a PDF file.
+    Not there yet: printing on both sides, printers that insist on a password or a secured connection, Office files
+    (turn them into PDF first; DOCCONV does that for texts). All this was tested with printers made of software only, NOT
+    yet with a real printer: please tell how yours does.
+  * Easier to find your way: a mistyped command is named and the nearest one offered ("Did you mean DIR?"), a command that
+    was not given what it needs shows how it is used, and HELP fits on one screen, sorted by purpose (HELP /ALL has a line
+    about each command).
+  * The desktop (DESK) has real pictures on its icons, "Web" opens the full browser, and there is a Settings icon. The NeoDOS
+    button (or F11) opens a menu with the main programs, your open windows, Restart and Shut down. Closing Mail, the sheet
+    or the calendar asks first, so that unsaved work is not lost by accident.
+  * A link that sends you on to another address and names a place on that page ("prices", "chapter 3") now arrives at that place,
+    not at the top of the page.
+  * SETUP really keeps what you do not change (Enter): it used to forget the saved keyboard layout and time zone.
+  * The mouse pointer in text programs shows only once you move the mouse.
+  * USB Wi-Fi sticks (MT7601U): pulling the stick out while it is in use no longer holds the computer for many seconds;
+    NeoDOS says what happened, and after plugging it in again USB RESCAN finds it. One lost packet no longer slows
+    the connection down for a while, and busy networks can no longer send more at once than the driver has room for.
+  * Websites that go on working without a network (web apps such as mail or notes that ask to be kept) do so as in other
+    browsers. If you allow it they show notifications also when their page is not open but the browser is; a click on one
+    opens the right page. In pages made of several parts the keyboard stays in the part you clicked, and parts
+    written into the page itself (many advertisements and previews) load all their scripts.
+  * Pages with very many photos show all of them. Until now pictures stayed empty once about 96 MB of them had been
+    shown, and large photos straight from a telephone (12 million dots and more) did not appear at all.
+    Films made with an iPhone (.mov) play in web pages.
+    3D games and maps in web pages can take the mouse to look around with it. Press Esc to get the
+    pointer back.
+    The two buttons at the side of many mice go a page back and a page on. Pages can use them, too.
+    Music and films with sound go on playing when you look at another tab. The media keys of a
+    keyboard (play/pause, stop, next, previous) work for web pages from any tab, and in PLAY and VIDEO;
+    the line at the bottom of the browser says what is playing.
+    Game controllers on USB work in web pages: Xbox 360, Xbox One and Series, PlayStation 4 and 5, Logitech and
+    others. Plug one in and press a button. (Checked with models made of software, not yet with real ones.)
+  * Wireless sets of keyboard and mouse with one small receiver: both work now (until now only the keyboard did).
+    The volume keys and media keys of USB keyboards and headsets work, and the wheel of more mice. Keyboards, mice
+    and controllers may be pulled out and plugged in again at any time.
+  * USB Wi-Fi sticks (MediaTek MT7601U) could not start on real computers: what the stick sent never reached its
+    driver. That is put right, on USB 3 and USB 2 ports. (Checked with a model of the stick.)
+    Films in web pages show their subtitles; the button CC in the bar under the film switches them on, to the next
+    language, and off again.
+  * Websites can say what their pages may load and do. The browser keeps to these rules everywhere now, also where
+    they were passed over before (styles written into the text, forwarded pictures and scripts, forms, workers).
+  * Some USB mice were heard one step late: a click counted only when the mouse moved again. That is put right.
+  * Web pages learn the size of the whole screen, not only of the browser's window, and many sites that test which browser
+    they run in accept this one more readily. Where you are is told only to websites with a secure address (https), and only
+    if you allow it.
+  * Websites that keep their data on your computer (mail, notes, drafts) work as in other browsers in nearly every case, also
+    when the same site is open in several tabs: about 96 % of the official tests now pass (58 % before).
+  * Web pages: numbered lists count in every writing system, with levels (1.1, 1.2) and with
+    marks, colours and pictures of their own; quotation marks follow the language; Hebrew and
+    Arabic words next to full stops, brackets and numbers stand right; low table cells no longer
+    squash their text.
+  * Menus and hints on websites stay at their button when you scroll, and open to the other side where there is no room.
+    Pages use the right look for the size of the window more often. Text beside pictures, and Hebrew and Arabic text with
+    frames around words, stand where other browsers put them.
+  * Enlarging a web page (Ctrl and +) no longer confuses it: menus, maps and drawings stay in their place, and you stay at
+    the line you were reading. Websites that enlarge parts of themselves, or take their icons from one common file, look right.
+  * Pictures and boxes cut to shapes (circles, stars, waves, slanted edges) look right on websites. Menus,
+    pop-up boxes and labels that overlap lie in the right order, and a click reaches the one on top.
+  * Colours, colour gradients, patterned backgrounds, picture frames, cut-out pictures and shadows on websites look as in
+    Chrome. Drawings (SVG) stay sharp at every size and zoom. All of it also prints and goes into PDF files.
+  * On websites: Esc no longer takes the cursor out of what you are
+    typing, sliders moved with the arrow keys take effect at once, and
+    long words no longer run over pictures and boxes beside them.
+  * Tables on websites look as in other browsers: width of columns, height of rows, lines between cells. Headings and first
+    columns that are meant to stay in view while you scroll do so. A printed table no longer cuts a row in two at a sheet's edge.
+  * Rows of pictures or cards that scroll sideways stay in one row.
+  * Websites that load more while you scroll down, or whose bars change on the way, now do so; sites that glide to another
+    place on the page do that too. Very long pages of modern sites open faster: what is far away is prepared when you get near.
+  * Pages in Hebrew and Arabic: blocks stand at the right, and wide content scrolls to the left. Chat lists that begin at
+    the bottom do so.
+  * Large first letters and first lines in a look of their own appear as the website wants; fields for choosing a file look
+    as in other browsers, with a button and the name of the file beside it.
+  * Letters on websites: small capitals, spacing of letter pairs, sizes given in letters, and changes of weight or width that
+    run slowly look as in other browsers. Ready-made parts of websites (web components) take on the site's own colours.
+  * Websites built from ready-made parts (web components): the Tab key reaches every field and button inside them, a click on
+    such a part puts the cursor into its field, and a page can put the cursor into a field by itself when it opens.
+  * Websites with their own kinds of buttons, switches and fields (custom elements) work as in other browsers, also inside
+    forms.
+  * Pop-up menus, message boxes and groups that open and close on websites work as in other browsers: Escape or a click
+    beside them closes them, what lies behind a message box is out of reach until it is closed, and Tab goes from a button
+    into the menu it opened. After a click on a text, Tab goes on from there.
+  * A web page that scrolls to a place by itself while it loads is no longer put back to its top.
+  * Websites that make pictures (drawings, photo tools) can save them as small JPEG files; before, they came out as large PNG
+    files under the wrong name.
+  * Websites can work on data piece by piece while it arrives ("streams") in all the ways other browsers allow.
+  * Buttons, line numbers and the like that a website keeps out of copying are no longer in the text you copy.
+  * Busy scripts on websites (calculations, sorting, pictures, large documents) run several times faster: what runs often is
+    turned into instructions for the processor itself. Sorting lists of numbers of the fast kind gives the right order.
+  * Scripts on websites behave as in other browsers in many more cases: modern search patterns in texts, private parts of
+    programs, functions declared inside blocks. Of the language's official tests about 98 % now pass (88 % before), and
+    a script that could end the browser no longer does.
+  * Drawings in web pages (charts, icons, maps, diagrams) look as in other browsers: letters in the right size and place,
+    arrowheads, masks, words along curves, sharp in every size. Their parts can be clicked. In PDF files they stay
+    sharp and their words can be searched and copied.
+  * Text in newspaper columns breaks in the right places, also through lists and tables, with the lines between the columns.
+  * Clicks work in very long lists (nothing happened after about a thousand entries).
+  * Web pages with their own fonts appear at once and change to those fonts when they have arrived; before, they waited.
+    Fonts no longer stop loading after many pages have been open.
+  * "Jump to" links and buttons inside web pages bring the place you want to where the page means it to be, not under its title bar.
+  * Very deeply nested documents open; printing no longer makes empty sheets when a page hides what is too long for it.
+  * A website where you have typed something can ask "Leave this page?" before you close its tab, go to another page or end
+    the browser, so that nothing you wrote is lost by mistake. Closing always works, even when the page hangs.
+  * Tabs you do not look at rest: websites are told, and stop their animations, which saves the battery.
+  * Formatted text you paste into a website cannot bring hidden scripts along; two known tricks got through before.
+  * The Forward button is no longer lost when you go back to a page that is made of several parts, and links between the
+    parts of such pages lead to the right place.
+  * Links that save a file really save it, and the page you are on stays. WEBG says at the bottom where the file is
+    (C:\DOWNLOAD) and never writes over a file of yours: a second "report.pdf" becomes "report-2.pdf".
+  * A website can save one file by itself; for more it has to ask you. Advertisements cannot save anything without your click.
+  * Websites can read and set the looks of a page as numbers instead of texts (animations, drawing programs, page builders
+    use this). Widths in percent and half-transparent colours come out exactly as the website asks.
+  * Websites can show text that other people wrote (comments, mail) through the browser's own filter: whatever could run a
+    program in it is taken out. They can also show an answer piece by piece while it is still arriving.
+  * Which of several style rules wins is decided as in other browsers also in the newer ways of writing them (layers, scopes,
+    rules inside rules, "back to what it was"): more modern websites look as they should.
+  * Several tabs of the same website stay in step (basket, sign-in, settings): what you change in one shows in the others.
+  * Web pages made of several parts (maps, players, advertisements in a page) load their parts side by side, and you can
+    read, scroll and click the page meanwhile. A slow part no longer holds up everything else.
+  * Safety: a web page can no longer pretend to another page that it belongs
+    to a different website when the two exchange messages.
+  * A website that opens a small window and closes it again in a certain way
+    can no longer crash the browser.
+  * An advertisement in a page can no longer take you to another page by itself; that needs your click.
+  * More secure: a website could read what you see on other websites, through an empty part of its own page. It no longer can.
+  * Windows that a website opens and fills itself (receipts, tickets, print previews) show their contents.
+  * More private: other websites no longer get the whole address of the page you are on, only the name of its site.
+  * Programs in web pages that are made of many parts ("modules") work as in other browsers, and their check against
+    changed files, which did nothing before, works.
+  * Links that belong into one part of a page (a frame) open there and not in a new window.
+  * A slow script (an advertisement, a counter) no longer holds up the rest of a web page.
+  * Websites that take care of dark screens can be shown dark, with fields, lists and scroll bars to match (for programs that
+    use NeoDOS's web engine; WEBG itself stays light).
+  * Buttons of text editors in web pages (lists, quotes, headings, links, colours) do exactly what they do in other browsers.
+  * Websites show dates, amounts of money, numbers and sorted lists the way each of 49 languages writes them.
+  * Scripts on websites run faster, above all those that work with numbers or with texts in languages other than English.
+  * Websites that offer a picture in several sizes: NeoDOS takes the one that fits the window, so pages load less and
+    pictures are sharp when zoomed in. Pictures far down a page are fetched only when you get near them.
+  * Maps and drawings with several clickable places in one picture work.
+  * Pictures and files that a site's scripts fetch in an older way no longer arrive damaged.
+  * Web pages are read exactly as in other browsers, also badly written ones. Files a page names further down are fetched
+    early and several at once, so pages are there sooner.
+  * Print windows, embedded text editors and previews that a site builds by itself show their contents.
+  * Pages in older alphabets' encodings are recognised as in other browsers. Text of Chinese, Japanese and Korean
+    pages in their countries' own encodings is read correctly, and searching and sending forms on such sites works. (NeoDOS has
+    no font of its own for these signs yet: they show where the website brings its font along.)
+  * Two pictures with long, similar addresses are no longer mixed up (a page could show the wrong product or face).
+  * Writing in web pages: Enter and Shift+Enter make the right line breaks everywhere.
+  * A page saved as a PDF file (Ctrl+P) now has real text: you can search it and copy from it, links work,
+    it is sharp at every size and much smaller. Websites can choose the paper, the margins and page numbers, and
+    the heading of a long table is repeated on every page.
+  * The PDF program can read these files, and many other PDF files it could not read before.
+  * A fault in the script engine is put right: lists that a page keeps in memory could lose entries after others had been
+    taken out. Sites with chats, baskets, open windows and the like were hit now and then.
+  * Very old websites, written before today's rules for web pages, look as they were meant to: colours, heights,
+    tables and gaps as in other browsers.
+  * Drop-down lists that a website designs itself (with pictures, colours, several lines) look and work as intended,
+    with the mouse and with the keyboard.
+  * Websites that use newer kinds of encryption (messengers, password stores, wallets) find what they need.
+  * Table rows that a website adds while you use it appear as rows again. Before, some sites showed all the words of
+    a table run together.
+  * Large pages answer much quicker: typing, scrolling lists, moving over buttons and other small changes take a
+    fraction of the work they took before.
+  * WEBG redraws only the part of a page that changed, so typing, the blinking cursor and moving over buttons
+    are quicker, most of all on pages with shadows and frosted glass.
+  * When a page is busy for long and you answer "Wait", WEBG really waits a minute before it asks again.
+  * Tab goes to the next field at once, also on very large pages.
+  * Large web programs that do several things at once now have what they need: a page and its background scripts
+    can work on the same memory (SharedArrayBuffer, Atomics, WebAssembly threads).
+  * The web browser keeps to what websites say about their own safety: a page that does not want to be shown
+    inside another website's page is not shown there, so nobody can hide your bank's buttons under a picture and
+    make you press them. Files are only used by the websites that may use them, and more requests to other
+    websites go out without your cookies.
+  * Three-dimensional drawings on websites (WebGL 1 and 2): maps you can turn and tilt, 3D models of products, charts in
+    space, games and picture effects show up now instead of an empty box. NeoDOS has no graphics driver, so the processor
+    draws everything itself: still pictures and small scenes are fine, large moving ones are slow. If a page asks for more
+    than ten seconds of drawing at once, that drawing is stopped and the page is told; the browser goes on.
+  * What a page records from the microphone no longer has a short hole near its beginning.
+  * A rare fault in busy web pages is mended (64-bit edition): a script that worked with many values at the same time
+    could go on with a wrong one, without any message. It could show up as missing or odd contents of a web page.
+  * Websites can draw their pictures and maps in the background, so that the page still answers while they do (maps, games,
+    editors for photos). Long texts with very many marked words stay quick while you type.
+  * Clicking into a text box takes away the marking elsewhere on the page, as in other browsers.
+  * The browser marks words you spell wrong with a wavy red line while you type (English, American or British). Press
+    the right mouse button on the word: choose the right one from the menu, or let the browser remember yours. Texts in
+    other languages are left alone. For a further language copy its dictionary's two files (they end in .aff and .dic,
+    as LibreOffice has them; give them short names, like GERMAN.AFF and GERMAN.DIC) to C:\WEBDATA and start WEBG again.
+  * The right mouse button opens a menu on web pages: open a link in a new tab, cut, copy, paste, back, reload.
+  * The mouse pointer no longer leaves traces on the screen when it moves over the browser quickly.
+  * Packing a large file with few different characters in it (ZIP, GZIP, NeoDOS's own archives) could end in a crash or a
+    damaged archive; so could a website that packs data. Mended.
+  * Websites open in several tabs can agree on who does what, and busy pages answer clicks sooner (websites that use the
+    new ways to say what is urgent). A page that used very many different names in its scripts could stand still for
+    ever; mended.
+  * Websites that listen to what you say and write it down work about 40 times faster in the 64-bit browser: a sentence of
+    six seconds is ready in less than one. The same goes for websites that change pictures with artificial intelligence.
+  * Websites that stay open for hours no longer need more and more memory: what they remove from the page gives its
+    memory back at once.
+  * Safety: a website could crash the page, and perhaps read memory it should not see, with shared WebAssembly memory. Mended.
+  * Voice and video calls in the browser (WebRTC): websites for calls and meetings can connect you with others, send files
+    straight from one browser to the other and show their pictures. Everything is encrypted. NeoDOS has no camera driver yet,
+    so the others hear you but do not see you. Use headphones: there is no echo cancellation. A page that you
+    have not allowed to use the microphone does not learn the address of your computer.
+  * Websites with strict rules for scripts can start their background workers again (maps on openstreetmap.org, for example).
+  * An advertisement or another foreign part inside a page can no longer use the microphone, your place or the clipboard
+    just because you allowed them to the page around it. Cameras: the browser can use them now, but NeoDOS has no driver for
+    any, so websites are told that there is none.
+  * Good to know for small computers: NeoDOS starts with 32 MB of memory, but the browser (WEBG) wants 80 MB or more. With
+    less it does not start, or it opens and pages with scripts stay empty. 128 MB or more is better.
+  * Videos and sound on websites work as in other browsers in many more places:
+      - Videos taken with a telephone held upright are no longer shown lying on their side, short clips with see-through
+        parts show the page behind them, and videos whose sound track is empty start.
+      - WebM videos (VP8 and VP9) and Opus and Vorbis sound play now, besides MP4 and MP3: voice messages and very
+        many short clips. (Still not: AV1 and H.265 video, FLAC sound on web pages.)
+      - Important for your safety: until now a website could open the browser's own pages, and so clear your history or
+        cookies, or press "Open it anyway" in the warning about an unsafe connection. That is no longer possible.
+      - Web apps can keep files of their own on this computer (documents you edit in the browser, for example). They
+        are kept apart for each website, and Settings > "Site data" removes them.
+      - Web apps that change their page without loading it anew work with Back and Forward as they should.
+      - Very long web addresses, as sign-in pages use them, are no longer cut off.
+      - Cookies follow the newest rules: a site can no longer set cookies for all ".com" sites, and a page without a
+        secure connection can no longer replace a secure cookie.
+      - Pages can record: the sound of your microphone (after asking you), drawings and what a video shows, as a WebM
+        file - this is how voice messages are made.
+      - Jumping lands exactly on the picture you chose, picture and sound stay in step, and at double or half speed a
+        voice keeps its pitch.
+      - A page makes no noise before you have clicked or typed in it; videos without sound may start by themselves.
+      - Videos far down a page are fetched only when you come near them, if the site asks for that.
+      - Safer: a page's own rule about where its videos may come from is now kept.
+  * WebAssembly programs in web pages now run at the processor's full speed on 64-bit PCs: a grammar checker for a page
+    of text, for example, answers in a twentieth of a second instead of a third. Programs can make machine code while they run
+    (codemem, for compilers), without giving up the protection: memory can be written or run, never both.
+  * WebAssembly: web pages can run the fast programs that many modern sites bring along (picture tools, games, converters,
+    checkers).
+  * When a site forbids running text as a program (to keep out foreign scripts), WEBG obeys.
+  * Copy and paste between web pages keeps the looks: bold, links, lists and pictures come along. Ctrl+Shift+V
+    pastes the words alone.
+  * Drag and drop works in web pages: move cards on a board, sort lists, drag marked text, links and pictures
+    into a field or a document (hold Ctrl for a copy).
+  * Wavy, dotted, dashed and double lines under text (spelling marks, for example) and the coloured marks of
+    search and code pages are shown.
+  * Web pages are told that they are complete only when their pictures are there, so picture shows and
+    galleries that measure their pictures come out right.
+  * Private windows can sign in to sites now: the sign-ins are apart from your ordinary ones, and all are forgotten when
+    the last private window closes.
+  * Letters with accents written as separate signs (common in text copied from a Mac) are shown properly instead of with
+    an empty box, and text struck through with special signs looks as it should.
+  * NeoDOS starts again on computers with only 32 MB of memory (it had grown too large for the boot loader), and
+    the download is smaller.
+  * You can write directly in web pages that offer it: mail, comments, notes and documents. There is a cursor, bold,
+    italic and underline (Ctrl+B, Ctrl+I, Ctrl+U), lists, copy and paste, and Ctrl+Z takes back what you did.
+  * Links and buttons that only do something on the page no longer load the whole page again, and Back and Forward
+    also work inside sites that change without loading (mail folders, picture viewers, maps).
+  * Text on web pages can be marked with the mouse and copied: drag over it, double-click for a word, three
+    clicks for a paragraph, Ctrl+A for everything, then Ctrl+C.
+  * The browser follows the rules of page scripts much more closely, so more modern sites work as intended.
+  * Lists of page parts that scripts keep now always show what the page has at that moment, so sites that
+    add and remove entries (mail lists, shopping baskets, tables, choice lists) no longer miss or repeat one.
+  * About 2,700 signs that programs and pages use (arrows, stars, check marks, triangles) are now shown
+    instead of empty boxes, and letters a page brings along come out bold or slanted where they should.
+  * What you type or click while a page is still busy is no longer lost: the page does it a moment later.
+  * Search fields in a row keep their height, drawings that scripts make appear in their colours, and
+    scroll bars no longer shine through the windows above them.
+  * Forms in the browser work as elsewhere: put the cursor anywhere in a field, mark, copy, paste and undo;
+    Tab goes to every field, button and link, and Enter or Space works them; sliders, dates, times and
+    colours can be set; a form says what is missing before it is sent; files can be sent to sites.
+  * Sites made for telephones as well keep their spacing at the edges; ticks, sliders and bars appear in
+    the site's own colour; moving parts start at once when a page opens.
+  * Pages that change their own looks while you use them (themes, dark mode, editors, charts) do so as
+    in other browsers. A wrong value in a page is now ignored instead of upsetting what stood there, and
+    pages are told when a style sheet has arrived, so parts that waited for it appear.
+  * Tool bars, menus and cards that stand in a row now share the space as in other browsers: buttons are no
+    wider than their words, search fields shrink with the window, pictures keep their proportions. Pages
+    written from right to left have their margins and borders on the right side.
+  * Pages laid out on a grid (news sites, shops, photo walls, dashboards) now stand as their makers meant
+    them. Menus and pop-ups open next to the button they belong to, and pictures that text flows around
+    stand beside the right line.
+  * Web pages fit themselves to the window and to the room each part has. Pages now also hear when the
+    window gets another size. Product lists that fill the width get the right number of columns.
+  * Parts of a page that are turned or enlarged can be clicked where you see them.
+  * Many sites are put together from ready-made building blocks ("web components"). Plain text, headings
+    and lists inside such blocks now look right; before, they could run together on one line.
+  * Web pages move: menus slide, pictures fade in, loading rings turn. Before, everything jumped to its
+    place at once, and things a page fades in could stay invisible.
+  * The browser knows the colours modern sites are written in (oklch, color-mix
+    and others). Before, such sites could show parts in black or without colour.
+  * Faster web pages: the browser's script engine has a new core. Scripts are first turned into a
+    compact internal form and then run, instead of being re-read piece by piece. On our nine test
+    workloads scripts now run 1.6 times as fast as before (measured, not estimated); pages that use
+    large Map or Set tables of numbers gain much more. More speed work follows.
+  * Web pages that keep thousands of things waiting at once (chat, mail and document sites do) now
+    need far less memory: each waiting piece of script used to hold 256 KB, now a few hundred bytes.
+  * Web pages built from several parts (frames) work better: the parts can now send each other
+    messages, also through private channels they hand to one another, and parts that are not shown
+    load too. Sign-in boxes, embedded players and payment forms rely on this.
+  * The web browser now tells pages everything you do with the mouse and the keyboard, the way
+    other browsers do. Menus that open when the pointer is over them, buttons that light up, things
+    you drag with the mouse (sliders, splitters, map views), right-click menus that belong to the
+    page, double clicks, and keyboard shortcuts such as Ctrl+B in a web editor now work. Before,
+    pages only heard a click and plain letters typed into a field.
+  * A page can ask for the mouse pointer it wants (a hand, a cross, resize arrows, a "busy" glass)
+    and the browser shows it.
+  * A page can take the whole screen after you click its "full screen" button (video players, slide
+    shows). The browser's bars go away; Esc brings them back.
+  * A folder of web pages can run as an application of its own: WEBG /A:C:\MYAPP shows the folder's
+    index.html on the whole screen, without the browser's bars, and every key goes to the
+    application (Ctrl+Q leaves). The application's pages are kept apart from all websites - no
+    website can read its files. A script called host.js in the folder runs behind the pages for as
+    long as the application is open, and the pages can ask it things. This is the groundwork for
+    running large programs written as web pages.
+  * Background scripts on web pages ("workers") can now do nearly everything a page's own scripts
+    can: load data from the site, keep data in the site's database, encrypt and check signatures,
+    pack and unpack data, start further background scripts. Before, they could only calculate and
+    send messages, so sites that do their real work in the background (mail, maps, document
+    editors, chat) stopped there. Several pages of one site can also share one background script.
+    On the public test collection for this feature the browser now passes 68 of every 100 checks
+    (17 before). A long calculation in a background script no longer holds the page up: the
+    browser gives the page and its background scripts turns of a few thousandths of a second.
+    Still to come: running them on separate processor cores at the same time.
+  - Parts of a page that come in frames of the same site can work together with the page
+    around them, as in other browsers.
+  - Web applications that install themselves for use without a network ("service workers")
+    now work: after the first visit such a site opens even when the network or the site is
+    away, as far as the site prepared for it. Not in private windows.
+  - Safer: a page can still show a picture that belongs to another site, but it can no longer copy
+    the picture out and read it, unless that site allows it. Before, a page could have read a
+    private picture of a site you were signed in to.
+  - Drawings made by pages (charts, maps, games, picture editors) look right: soft shadows, dashed
+    lines, blur, colour mixing, text in any place and script. This part was rebuilt.
+  - Safer: when a site sends a page's request on to another site, the page can read the answer
+    only if that other site allows it, and your sign-in for the first site is not handed on.
+  - Web pages now get different random numbers each time. Before, sites that number their
+    visitors that way could take two people for one.
+  - Files and recordings that a web application sends by itself now arrive complete.
+  - HTTPD tells browsers the right type of style sheets, scripts and pictures, so whole web
+    sites can be served from NeoDOS.
+  - Web sites that keep pages for later themselves (the "Cache" store many web applications
+    use) now find them again after the browser is restarted, in every tab of that site.
+  * Websites can no longer fill the disk through the browser's page storage: each site may keep
+    10 MB there, as in other browsers.
+  * Older web pages and some libraries run a line of script text from inside a function and expect
+    it to see that function's own values ("eval"). That now works; before, such text only saw the
+    page-wide values and usually stopped with an error. Pages that do this thousands of times no
+    longer run out of memory, and closing a page gives back all the memory its scripts used.
+  * Fixed: closing a tab or a part of a page could crash the browser while another page was still
+    waiting for something. Fixed: very deeply nested script calls stopped too early in the 32-bit
+    browser (about 11,000 levels; now 40,000 again).
+  * Fixed: a page built from web components could crash the browser when it removed a component and
+    then asked for the look of something inside it.
+  * The browser can remember your details and fill in forms for you. After you send a form with your
+    name, e-mail address, phone number or postal address, it asks once whether to remember them (kept in
+    C:\WEBDATA\DETAILS.TXT on this computer only). Next time you click into such a form it offers to
+    fill it in. Passwords and card numbers are never kept this way. Settings > "Your details" shows
+    and clears what is remembered.
+  * Profiles: several people (or "work" and "home") can share one browser without sharing anything
+    else. Each profile has its own sign-ins, history, bookmarks, remembered details and site answers.
+    Choose or add one under Settings > Profiles, or start the browser with WEBG /P:name. The tab bar
+    shows which profile is in use.
+  * Privacy fix: what a website stored on the computer during a private tab could be seen by the
+    same website in an ordinary tab until the browser was closed, and the "for this tab only" store
+    was shared by all tabs. Both are now kept apart, and a private tab's data is wiped when it closes.
+  * Websites that open a second window now work: sign-in windows, "open in a new window" buttons and
+    the like open as a new tab, the two pages can talk to each other, and the new tab closes itself
+    when the site says it is finished. If a page tries to open a tab without you having clicked
+    anything, the browser asks you first and remembers the answer for that site.
+  * The browser can save a page as a PDF file (since 3.13 it prints on printers as well, see above):
+    press Ctrl+P (or choose Print in the menu, or use a page's own Print button) and the page is
+    saved in C:\DOWNLOAD as A4 pages (or the paper the page asks for), laid out the way the website intends for paper - menus and
+    adverts that sites hide on paper are left out, and pages are cut between lines of text, never
+    through them.
+  * Websites can now send you notifications, but only if you say yes. The first time a site asks, the
+    browser shows a question with "Allow" and "Don't allow" and remembers your answer for that site.
+    A notification appears as a small card in the top right corner of the browser; click it to go to
+    the tab that sent it, or click the x to close it (it also goes away by itself after ten seconds).
+    Settings > Site permissions lists your answers and lets you take any of them back. Private tabs
+    ask every time and keep nothing.
+  * Web pages in more of the world's writing systems now look right. Hebrew and Arabic run from right to
+    left, with numbers and English words inside them staying left to right, brackets facing the right way,
+    and right-to-left paragraphs starting at the right edge. Arabic letters join up as they should, and
+    vowel marks sit on their letters. Hindi and other Devanagari text is drawn with its letters combined
+    and ordered properly. NeoDOS brings its own Hebrew, Arabic and Devanagari fonts, so these pages show
+    real letters instead of empty boxes.
+  * Emoji are now drawn in full colour, including the combined ones (families, skin tones, flags,
+    key caps). Before, they were small one-colour pictures.
+  * Web pages built from "web components" now work the way they do in other browsers: each component keeps
+    its own private content and its own styles (Shadow DOM), and the page's content is placed into the
+    component's slots. Before, WEBG only pretended, so such pages could look wrong or mix up their styles.
+  * Web pages' drawings can use filter effects: soft blur, drop shadows, and colour changes (grey, tinted,
+    brighter, inverted and the like) described in the drawing itself. Icons and charts that rely on them
+    now look as intended instead of being drawn plain.
+  * All other picture effects work too: light and shade on shapes, clouds and grain, tiles, ripples. Bars and menus of
+    "frosted glass" let the page behind them shine through softly, and a picture card that is one big link fades as a
+    whole when you point at it. Many small icons that websites keep inside their styles were missing; they are shown now.
+  * Pages set in columns, like a newspaper, now look as they should: a picture, a box or a table that does not fit at
+    the end of one column goes on at the top of the next, tables repeat their heading there, and headlines can run
+    across all columns. Before, such boxes could lie on top of each other or stick out at the bottom.
+  * Pages that unpack compressed data themselves (the "DecompressionStream" of web applications) now get
+    the data piece by piece while it is still arriving, and damaged or cut-off data is reported to the page
+    as an error instead of being passed on as if it were complete.
+  * Web applications that keep data on your computer (offline mail and notes, drafts, settings - the
+    "IndexedDB" store) now keep it safely: every finished change is added to the site's own file in
+    C:\WEBDATA at once, so closing the browser or a power cut no longer loses the last changes, and a cut in
+    the middle of a write loses only that one change. Two tabs of the same site see each other's changes.
+    Each site has a file of its own (up to 128 MB) that no other site can read; the file is tidied by itself
+    when it has grown to twice what it needs. Databases kept by earlier versions are taken over.
+  * Web applications that sign, check or encrypt data with public keys now work in the browser (sign-in
+    with security tokens, end-to-end encrypted mail and chat, password managers): key pairs on the curves
+    P-256 and P-384 (ECDSA signatures, ECDH key agreement) and RSA keys of 1024 to 4096 bits (PKCS#1 and PSS
+    signatures, OAEP encryption), made in the browser or read from and written to the usual key files
+    (SPKI, PKCS#8, JSON keys). Before, only passwords-and-secret-key functions were available.
+    All the other ways of encryption that current browsers offer are there, too. As in those, they are for secure
+    addresses (https) only.
+  * Text that a website writes little by little (chat assistants, live tickers, logs) now appears while it is
+    being written instead of all at once at the end. Pages can show how far a transfer has come, and a transfer
+    that breaks off is reported as an error instead of being taken for complete.
+  * Scripts on websites can read and change the settings of every part of a page as in other browsers. Older
+    websites that address their forms and pictures by name, and forms with many settings, work more often.
+  * Websites that work out sizes, colours and positions by sums and by conditions are shown as in other
+    browsers. Parts of a page that open and close (menus, answers to questions) can glide to their full height.
+  * Text on web pages breaks its lines where other browsers do, also in Chinese, Japanese, Korean and Thai; kept
+    blanks, justified text, shadows and wavy lines look right. Lists inside lists are numbered correctly.
+  * Address and search fields that mark their text when clicked keep it marked, so that typing replaces it. Heavy
+    web programs start and work faster.
+  * Picture galleries and slide shows on web pages come to rest on a whole picture after scrolling.
+  * Printed web pages with newspaper columns are read sheet by sheet, all columns of a sheet first.
+  * Mathematical formulas on web pages (fractions, roots, sums, matrices) are shown as formulas.
+  * A page that is wider than the window has a bar at the bottom; the left and right arrow keys move it, too.
+  * Text that runs from top to bottom (Japanese and Chinese pages, sideways headings in tables) is shown, marked,
+    searched, typed and printed as in other browsers; so are big first letters at the start of a chapter.
+  * Cards that flip, turning cubes and picture carousels with depth are shown as in other browsers, and clicks on
+    them go where they should. Little arrows beside menus have their right shape, drawings (SVG) keep their
+    proportions, and pages that were cut off at the bottom are now shown whole.
+  * Foreign content that a website shuts into a box of its own (advertisements, previews of messages) can no
+    longer read that website's cookies and stored data.
+  * Web pages can make their own sound: browser games, music programs, metronomes, notification sounds and the
+    sound effects of web applications are now heard, and several sounds play at the same time. Before, only
+    sound and video files could be played, one at a time. WAV files on web pages play too. A page cannot listen
+    in on sound that comes from another website.
+  * Web pages that hand pictures, files and other complicated things between their parts (editors, converters,
+    mail programs) no longer lose them on the way.
+  * The web browser shows pages written in the older text encodings correctly: Russian and other Cyrillic
+    pages (Windows-1251, KOI8-R, the DOS encoding IBM866), Central European, Greek, Turkish, Hebrew, Arabic,
+    Baltic, Thai and Vietnamese pages (the Windows-125x and ISO-8859 families), and Japanese pages in
+    Shift_JIS. Before, only Western European pages (Windows-1252) and Unicode pages were read correctly and
+    the others showed wrong letters. Web applications can decode the same encodings themselves (TextDecoder).
+  * The web browser's script language now refuses badly written scripts in the same places Chrome and Firefox
+    do (names declared twice, reserved words used as names, misplaced "super" and "await", faulty patterns
+    in /.../ searches, and many more), so a site's own error handling behaves the same here. Measured with
+    the language's official test collection (test262), the language part went from 71.8 % to 81.1 % passed.
+  * The web browser keeps pages, pictures, styles and scripts that a website allows to be kept in a folder on
+    the disk (C:\WEBDATA\CACHE, up to 96 MB), so a site visited before opens much faster, also after the
+    browser or the computer was restarted. When a kept copy is past its time, the browser asks the site only
+    "has this changed?" and downloads it again only if it has. Private windows keep nothing. Settings has a
+    new line "Stored pages" with a Clear button; Reload (F5) always fetches a fresh copy.
+  * Safer requests between websites: before a page's script may send another website an unusual request
+    (anything a plain link or form could not send), the browser first asks that website whether it allows
+    this, as Chrome and Firefox do, and a page's script no longer sends your sign-in cookies to another
+    website unless the page asked for that and that website agrees. Addresses with spaces or accented
+    letters made by a page's script are now sent correctly.
+  * The web browser remembers websites that ask always to be reached securely (banks, mail, shops): from then
+    on, typing or clicking a plain "http://" address of such a site opens the secure page straight away, so
+    nobody on the network in between can read or change the request. The list is kept with the cookies and is
+    cleared with them.
+  * The web browser understands Zstandard, the newest way websites pack their pages (next to gzip and Brotli),
+    and keeps up to 3000 cookies (180 per site) instead of 400, so signed-in sites are no longer signed out
+    when many other sites have been visited.
+  * Secure websites: the web browser, MAIL, WGET, GIT, IRC and PKG now also reach servers that only have the
+    older TLS 1.2 (many company pages, routers, printers and older mail servers) or that insist on a key type
+    NeoDOS did not have before (P-256, P-384). The newest protocol, TLS 1.3, is still used wherever the server
+    has it, and unsafe old protocols (TLS 1.1 and before) stay refused with a plain message. A second visit to a
+    secure site is quicker too: the browser picks up its earlier session instead of repeating the whole
+    introduction. Clearing the cookies also forgets these sessions.
+  * Web pages' own network requests follow the standard more closely (Headers, Request and Response objects,
+    fetch of "data:" and "blob:" addresses): 37 % of the public fetch conformance tests now pass, up from 28 %.
+  * The web browser speaks HTTP/2, the faster way most big websites talk today. With it, a page and all its
+    pictures, styles and scripts travel together over one secure connection instead of queueing up six at a
+    time, so pages with many parts appear sooner. Nothing to set: the browser asks each site, and sites that
+    only know the older way are reached as before.
+  * The web browser no longer freezes while it waits for a website. You can press Esc or Stop, type another
+    address, switch tabs or close a tab at any moment, even when a site is slow or does not answer at all.
+    Pictures on a page now load six at a time instead of one after another, pages in other tabs keep loading
+    while you read, and pages that keep a connection open to wait for news (chats, mail, live updates) stay
+    fully usable while they wait.
+  * The web browser handles more modern style sheets the way Chrome does: "@supports" checks (also CSS.supports
+    in scripts), cascade layers ("@layer"), nested style rules, "@scope", and "all: unset". Pages that rely on
+    these now look as their authors intended instead of losing parts of their design.
+  * Gmail: Google's sign-in page now works up to the server's answer. Type your address, press Next, and Google
+    replies as it would in Chrome (for example "Couldn't find this account" for a wrong address). Before, the
+    page's scripts stopped early and Next did nothing.
+  * Forms check what you typed before they are sent, as in other browsers: required fields, e-mail and web
+    addresses, number ranges and patterns, with the usual messages ("Please fill out this field.").
+  * Scripts can use every Unicode character class in search patterns (letters, digits and identifier
+    characters of all languages); these classes now follow the Unicode standard exactly.
+  * Safer cookies in the web browser (the small files sites use to keep you signed in):
+      - Cookies a site marks "HttpOnly" (usually the ones that keep you signed in) can no longer be read,
+        changed or deleted by the page's scripts, so a harmful script on a page cannot steal your sign-in.
+      - All of a site's cookies are now sent. Before, anything beyond about 3,000 characters was silently left
+        out, which could sign you out of big sites such as Google for no visible reason.
+      - "SameSite" is obeyed as in Chrome: another site cannot make your browser send your sign-in cookies along
+        with its own hidden requests (a common trick to act in your name). Following a link still works as before.
+  * The web browser was reorganised inside so that its page engine can be shared with NeoOS: the part that loads
+    and draws pages is now separate from the part you see (tabs, address bar, menus). It looks and works as
+    before. One small improvement came with it: pictures on a page in a private tab are now fetched without
+    your cookies, as the page itself already was.
 
