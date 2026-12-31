@@ -1,26 +1,17 @@
-NEW IN 3.15: a much faster browser; film players inside other pages, safer locked-down parts
-  Browser
-  * Large websites with many scripts are ready several times sooner. The main cause was NeoDOS's own memory manager: the
-    more a page kept in memory, the longer every single request for memory took. It is new. YouTube's search page now
-    takes 5 to 7 seconds of computing on the test computer; with the old memory manager the same browser needs 31, and
-    did not answer for up to 7 seconds at a time (now less than one).
-  * On screens of 2560 x 1440 dots and more, everything graphical is drawn much faster (the browser, the desktop and all
-    other graphics programs): NeoDOS read half of each picture back from the graphics card, which is very slow.
-  * The mouse pointer keeps moving while a page's scripts are busy, and a click made in that time is not lost: it goes
-    to what was under the pointer when you clicked.
-  * The desktop's browser icon and WEBG start the 64-bit browser, which is quicker with scripts. With little free
-    memory (less than 160 MB) the small 32-bit one starts instead. To choose yourself, type WEBG64 or WEBG.EXE.
-    JS starts the 64-bit JavaScript in the same way.
-  * Secure pages (https) load faster on processors with instructions of their own for encryption, which means nearly
-    every computer made since 2011. On others the browser asks websites for a kind of encryption that is quick there.
-  * Loading messages, link addresses and typing in the address bar no longer draw the whole page again.
-  * A film player that is part of another website's page (an embedded player) can use its full-screen button, if the page
-    around it allows it. Esc ends it, as everywhere.
-  * Parts of a page that the site has locked down (advertisements, for example) can no longer turn the page back, send
-    it elsewhere or close it, unless the site allows that.
-  * A part whose address does not exist and for which the site sends no text stays empty, instead of showing a message of
-    NeoDOS in the middle of the page.
-  System
-  * All programs, and NeoDOS itself, use the new memory manager and copy and compare data several times faster in small
-    pieces. A program that damages its own memory is ended with a message instead of going on with wrong data.
-  * NeoDOS takes 0.4 MB less memory: programs that share much of their code are stored together.
+NEW IN 3.16: no more white window, pictures and scrolling in the browser
+  * The window no longer goes white again and again while a shop or news page loads. What you see stays on the screen while
+    more of the page comes, its scripts are not held up by it, and the page before stays until the new one shows something.
+  * Pictures that a website offers in several sizes (Amazon and most shops and news pages do) are drawn right. In 3.15
+    they could show stripes or repeated pieces.
+  * Page Down and Page Up on a page full of photos no longer wait: while you read, the browser gets the photos of the
+    next and the previous screenful ready.
+  * Pages with many pictures fill quicker. Everything that has arrived is drawn in one go instead of picture by picture
+    with the whole page drawn again each time; pictures in the window are loaded before those further down; and more of
+    them are loaded at the same time. Unpacking JPEG and WebP takes half the time, PNG a third.
+  * A photo that takes long to load shows from the top as far as it has come, instead of an empty space until the end.
+  * Pictures whose file is larger than 8 MB (large PNG photos, scans) are shown now; before, their place stayed empty.
+  * Scrolling moves the picture that is there and draws only the new strip, so the wheel and the scroll bar follow better.
+  * Moving the mouse over a page and small changes made by scripts cost much less work on large pages.
+  * Fixed: a damaged or unusual PNG picture could show leftover bits of the computer's memory as coloured dots; a page
+    could learn the addresses of pictures that the page before it had asked for; a photo turned by a script kept its old
+    place on the page.
