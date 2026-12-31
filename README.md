@@ -1,6 +1,6 @@
 # NeoDOS downloads
 
-NeoDOS is a modern, DOS-style operating system that starts from a USB stick - nothing is installed on the PC.
+NeoDOS is a modern, DOS-style operating system that starts from a USB stick. Nothing on the PC is changed unless you ask for it.
 
 **Get it from [Releases](https://github.com/mamitchell19/neodos-downloads/releases/latest):**
 
@@ -24,6 +24,13 @@ Only USB drives are offered, so your computer's own disks cannot be erased by mi
 
 Plug the stick in, switch the PC on and press its boot-menu key straight away (F12 on ThinkPads and Dell;
 Esc, F8, F9 or F11 on others), then pick the USB stick. Secure Boot must be switched off in the PC's setup.
+
+## Installing it on a PC (a trial, new in 3.14)
+
+The stick's start menu also has "Install NeoDOS on this computer's disk": on an external USB disk, beside Windows, or on a whole
+disk. It can also update an installed NeoDOS and take it off again. It has passed its tests in virtual machines but has not been
+tried on a real PC yet: keep copies of everything that matters and begin with an external USB disk. `LIVE-USB.txt` in the zip
+explains each step.
 
 The stick can also be written with Rufus or balenaEtcher (unzip first and choose `neodos-live.img`),
 or on Linux/macOS with `dd`.
