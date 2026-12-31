@@ -1,71 +1,26 @@
-NEW IN 3.14: install it on a real PC, also beside Windows; drives shared with NeoOS and ReactOS; sign-in pages
-  THE MOST IMPORTANT IN SHORT (each point is explained further down)
-  * The live USB stick installs NeoDOS: on an external USB disk, beside Windows, on a whole disk. It updates an installed
-    NeoDOS, with your files kept, and takes it off again. LIVE-USB.txt has a chapter about it.
-    THIS IS A TRIAL. It passed all its tests in virtual machines, also with the power cut at each step, but it has not
-    been tried on a real PC yet. Keep copies of everything that matters, and begin with an external USB disk.
-  * NeoDOS reads and writes NeoFS 2, the file system of NeoOS and ReactOS. Your own drives stay on NeoFS.
-  * Drive C: no longer loses new files when it is too full for them, and the built-in disk of many Intel laptops is found.
-  * The sign-in pages of Google and Microsoft work, recordings can be MP4 files, and more websites look right.
-
-  EVERYTHING THAT IS NEW
-  * NeoDOS reads and writes NeoFS 2, the file system of NeoOS and ReactOS. Drives made there get a letter by themselves;
-    FORMAT DISK 1 NAME /N2 makes one here. A power cut does not damage them, and files can be larger than 4 GB. NeoDOS's
-    own NeoFS stays as it is: your drives do not change, and /N makes them as before. Only the name is similar.
-    What to choose when, and what is different: NEOFS2.txt (in the zip).
-  * Directories that NeoOS or ReactOS marked "clear what is set free" are respected: what NeoDOS deletes or replaces there is
-    written over with zeros.
-  * Accented letters and other characters of the screen's character set in file names are right on NeoFS 2 drives.
-  * Drive C: no longer says "copied" and then cannot save. Before, a file of more than about half of the free memory made
-    every later save fail, and what was new on C: was lost at power-off. Now C: is saved without needing room in memory for
-    a second copy, and a file that does not fit on its disk is refused at once ("not enough space on the disk").
-  * If a computer has too little memory for what is on C:, or C: cannot be read, NeoDOS says so and changes nothing on that
-    disk. Before, it could start with an empty C: and write that over the old one.
-  * The built-in disk of many Intel laptops is found (since about 2016 they often hide it behind a controller called VMD or
-    RST, and NeoDOS did not show it). It appears in DISKS like any other; if one cannot be used, DISKS and INSTALL say
-    why. Disks that Intel's RAID has bound into a set are named and left alone. Tried on models only so far, not on a
-    real laptop: please send the output of HWREPORT if yours is missing.
-  * INSTALL shows what is on each disk (Windows, also locked with BitLocker, Linux, NeoOS, NeoDOS and its version ...) before
-    you choose, explains each way to install and says why one is not possible on your computer. It has three pages; nothing
-    is written before you have typed ERASE or YES on the last one. It is a trial: keep copies of everything that matters.
-  * NeoDOS can be installed on an external USB disk, which then starts older and newer PCs (BIOS and UEFI) and leaves the
-    computer's own disks alone. On PCs with UEFI the computer learns that NeoDOS is there and starts it by itself. INSTALL
-    reads back what it wrote; if anything goes wrong, it says what, and that the computer will not start from that disk.
-  * INSTALL can put a newer NeoDOS in place of an installed one: files and settings stay. (Before, installing again erased
-    them.) A drive C: of an older version is moved to NeoFS on the way and compared with the old copy. If the power goes,
-    the old NeoDOS still starts, with all its files. INSTALL disk /UPDATE does it without the pages.
-  * INSTALL can put NeoDOS beside Windows, Linux, NeoOS or OS3 on a PC with UEFI, into free room on the disk (1 GB or more; how
-    to make some in Windows is explained). Everything that is there stays as it is. At every start a menu shows both for 8
-    seconds, and you choose which one starts by itself. INSTALL /FIRST NEODOS or INSTALL /FIRST OTHER changes that later.
-    Windows is started by the PC itself, the way it is without NeoDOS, so BitLocker has no reason to ask each time. Have
-    its recovery key at hand all the same. The start partition of the other system no longer gets a drive letter in NeoDOS.
-  * INSTALL can take NeoDOS off a disk again. Its drive C: is erased, other systems on the disk stay and start by
-    themselves again. INSTALL disk /REMOVE does it without the pages.
-  * Drive C: of a newly installed NeoDOS is a NeoFS drive. Its files stay on the disk instead of in memory, so C: is as
-    big as the disk and a file may be bigger than the memory. It is safe against power cuts, and CHKDSK C: checks it.
-    A NeoDOS installed before gets it with an update, and until then works the way it did. (A live stick still keeps its C: in memory and saves it.)
-  * An installed NeoDOS keeps drive C: on the disk you chose. With a second, empty disk in the computer it used that one
-    without asking. If that has happened, C: stays where it is, with your files.
-  * FORMAT asks which file system a drive shall have: NeoFS, NeoDOS's own (suggested), FAT32 for sticks that Windows and other
-    computers use too, or NeoFS 2 for drives shared with NeoOS and ReactOS. /N, /F or /N2 answers beforehand. With /Y it
-    asks nothing and does what it did before (FORMAT DISK: FAT32), so batch files go on working.
-  * Volumes of NeoOS behind a password are named at the start and in DISKS and are left alone. FORMAT DISK says what the
-    disk holds before it erases it, and removes what other systems could still find on it afterwards.
-  The web browser
-  * The sign-in pages of Google (Gmail) and Microsoft (Outlook, Microsoft 365) look and work as in other browsers. What
-    comes after the password could not be tried here, because it needs a real account.
-  * Many modern websites look right that had wrong colours, sizes or positions before: those that give one box a great
-    many style names at once.
-  * Films and calls in the usual format: recordings can be MP4 files (H.264 and AAC), which nearly every telephone and
-    editing program opens, and video calls also work with meeting systems that only know H.264.
-  * Calls between two computers in the same house find their way by themselves, also when the website may not see the
-    computers' addresses (it gets made-up names instead; the two computers ask each other on the local network what is
-    behind them). Before, such calls failed unless one side had allowed the camera or the microphone.
-  * More web pages work whose scripts borrow functions from a hidden part of the page and then remove it: error
-    reports, visitor checks ("are you a robot") and helper scripts for older browsers do this.
-  * Web pages and their background programs hear each other in one more way (BroadcastChannel), which sites use to
-    keep several tabs in step, for instance when you sign out in one of them.
-  * Long pages with many videos, maps or comments in them open sooner and need less memory: such parts are fetched when
-    you come near them.
-  Networks
-  * NC -g 224.0.0.251 5353 prints what is sent to a group on the local network.
+NEW IN 3.15: a much faster browser; film players inside other pages, safer locked-down parts
+  Browser
+  * Large websites with many scripts are ready several times sooner. The main cause was NeoDOS's own memory manager: the
+    more a page kept in memory, the longer every single request for memory took. It is new. YouTube's search page now
+    takes 5 to 7 seconds of computing on the test computer; with the old memory manager the same browser needs 31, and
+    did not answer for up to 7 seconds at a time (now less than one).
+  * On screens of 2560 x 1440 dots and more, everything graphical is drawn much faster (the browser, the desktop and all
+    other graphics programs): NeoDOS read half of each picture back from the graphics card, which is very slow.
+  * The mouse pointer keeps moving while a page's scripts are busy, and a click made in that time is not lost: it goes
+    to what was under the pointer when you clicked.
+  * The desktop's browser icon and WEBG start the 64-bit browser, which is quicker with scripts. With little free
+    memory (less than 160 MB) the small 32-bit one starts instead. To choose yourself, type WEBG64 or WEBG.EXE.
+    JS starts the 64-bit JavaScript in the same way.
+  * Secure pages (https) load faster on processors with instructions of their own for encryption, which means nearly
+    every computer made since 2011. On others the browser asks websites for a kind of encryption that is quick there.
+  * Loading messages, link addresses and typing in the address bar no longer draw the whole page again.
+  * A film player that is part of another website's page (an embedded player) can use its full-screen button, if the page
+    around it allows it. Esc ends it, as everywhere.
+  * Parts of a page that the site has locked down (advertisements, for example) can no longer turn the page back, send
+    it elsewhere or close it, unless the site allows that.
+  * A part whose address does not exist and for which the site sends no text stays empty, instead of showing a message of
+    NeoDOS in the middle of the page.
+  System
+  * All programs, and NeoDOS itself, use the new memory manager and copy and compare data several times faster in small
+    pieces. A program that damages its own memory is ended with a message instead of going on with wrong data.
+  * NeoDOS takes 0.4 MB less memory: programs that share much of their code are stored together.
